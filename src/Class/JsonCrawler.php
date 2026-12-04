@@ -137,9 +137,12 @@ class JsonCrawler
                     }
                 });
             }
-        } catch (\GuzzleHttp\Exception\RequestException $e) {
+        } catch (\GuzzleHttp\Exception\GuzzleException $e) {
+            // Guzzle 7: RequestException::hasResponse()/getResponse().
+            // Guzzle 8: Response nur noch an ResponseException; Timeouts/Netz → NetworkException.
             $entry['visited'] = true;
-            $entry['status_code'] = $e->hasResponse() ? $e->getResponse()->getStatusCode() : 'timeout';
+            $response = method_exists($e, 'getResponse') ? $e->getResponse() : null;
+            $entry['status_code'] = $response !== null ? $response->getStatusCode() : 'timeout';
 
             // Optional: Loggen oder ausgeben
             error_log('Fehler beim Abrufen: ' . $entry['url'] . ' - ' . $e->getMessage());
